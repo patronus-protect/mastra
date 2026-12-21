@@ -146,6 +146,7 @@ export const isolatedTestFiles = [
   'src/mastra/restart-active-runs-rule.test.ts', // env
   'src/mastra/scheduler-integration.test.ts', // env
   'src/mastra/workers-filter.test.ts', // env
+  'src/processors/processors/patronus.test.ts', // vi.mock
   'src/processors/stream-error-retry-processor.test.ts', // vi.mock
   'src/skills/validate.test.ts', // global
   'src/storage/base.test.ts', // env
