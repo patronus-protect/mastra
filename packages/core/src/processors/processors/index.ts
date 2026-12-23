@@ -137,3 +137,10 @@ export {
   type AnthropicCacheScope,
   type AnthropicCacheTTL,
 } from './anthropic-cache';
+export {
+  PatronusPrivacyProcessor,
+  PatronusSecurityProcessor,
+  PatronusModerationProcessor,
+  type PatronusOptions,
+  type PatronusTripwireMetadata,
+} from './patronus';
