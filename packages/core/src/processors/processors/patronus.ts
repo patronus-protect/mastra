@@ -38,6 +38,15 @@ function cascade(categories: string[], download = 'missing', secondModel: object
   return { categories, cascade: { modules: Object.fromEntries(modules) }, download, ...secondModel };
 }
 
+/** Masked JSON as a value; as text where a mask replaced a bare number, which is no JSON any more. */
+function parsed(json: string): unknown {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return json;
+  }
+}
+
 abstract class PatronusProcessor<TId extends string> {
   abstract readonly id: TId;
   constructor(
@@ -76,7 +85,7 @@ abstract class PatronusProcessor<TId extends string> {
     const text = typeof result === 'string' ? result : JSON.stringify(result ?? null);
     const checked = await this.check(text, abort);
     if (checked === text) return;
-    const masked = typeof result === 'string' ? checked : JSON.parse(checked);
+    const masked = typeof result === 'string' ? checked : parsed(checked);
     messageList.updateToolInvocation({
       type: 'tool-invocation',
       toolInvocation: { state: 'result', toolCallId, toolName, args, result: masked },

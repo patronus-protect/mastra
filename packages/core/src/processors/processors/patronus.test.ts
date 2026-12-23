@@ -27,7 +27,7 @@ vi.mock('@patronus-protect/ark-core', () => ({
       return { decision, policies: decision === 'block' ? [{ id: 'rm' }] : [], model: { id: 'cat' }, facts: {} };
     };
   },
-  redact: (text: string) => text.replaceAll(EMAIL, '[EMAIL]'),
+  redact: (text: string) => text.replaceAll(EMAIL, '[EMAIL]').replaceAll('4532015112830366', '[CARD]'),
 }));
 
 /** Runs an agent whose model first calls `tool` once per command, or once returning `toolResult`, then answers. */
@@ -74,6 +74,12 @@ describe('Patronus processors', () => {
   it.each([
     ['privacy masks the input', privacy, { input: `Mail ${EMAIL}` }, { prompt: 'Mail [EMAIL]' }],
     ['privacy masks a tool result', privacy, { toolResult: { mail: EMAIL } }, { prompt: '{"mail":"[EMAIL]"}' }],
+    [
+      'privacy masks a number in a tool result',
+      privacy,
+      { toolResult: { mail: EMAIL, card: 4532015112830366 } },
+      { prompt: '[CARD]' },
+    ],
     ['privacy masks the answer', privacy, { answer: `Mail ${EMAIL}` }, { text: 'Mail [EMAIL]' }],
     ['privacy blocks', blocking, { input: EMAIL }, blocked('privacy', 'EMAIL')],
     ['privacy warns', warning, { input: EMAIL }, { prompt: EMAIL, warns: 1 }],
